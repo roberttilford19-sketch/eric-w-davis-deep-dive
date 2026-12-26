@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Eric W. Davis — The Deep Dive</title>
+<style>
+:root{
+  --bg:#fdfcfa; --ink:#241a12; --muted:#6b5d4f; --panel:#ffffff; --panel2:#f6f1e8;
+  --line:#ddd2c2; --accent:#8a5a00; --accent2:#b7791f; --gold:#e8a317;
+  --green:#1a6b3c; --green-bg:#e6f4ea; --red:#9b2226; --red-bg:#fdecec;
+  --amber-bg:#fdf3d7; --amber-ink:#6b4e00; --blue-bg:#e8eef7; --blue-ink:#23406b;
+  --code-bg:#241a12; --code-ink:#f5ead6;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1e1510; --ink:#f7f0e6; --muted:#c9b8a3; --panel:#2a1e16; --panel2:#33261b;
+    --line:#4a3828; --accent:#e8a317; --accent2:#e8a317; --gold:#e8a317;
+    --green:#7bd99a; --green-bg:#1e3325; --red:#ff9a9a; --red-bg:#3d1e1e;
+    --amber-bg:#3a2f14; --amber-ink:#ffd97a; --blue-bg:#1e2c44; --blue-ink:#a9c4ee;
+    --code-bg:#120d09; --code-ink:#f5ead6;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+a{color:var(--accent)}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.15;margin:0}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px 64px}
+.hero{padding:38px 0 8px;border-bottom:3px solid var(--ink)}
+.kicker{font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--accent);margin:0 0 10px}
+.hero h1{font-size:clamp(2.2rem,6vw,3.9rem);letter-spacing:-.01em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.lede{font-size:1.18rem;max-width:44em;margin:16px 0 0}
+.source-line{margin-top:14px;font-size:.92rem;color:var(--muted)}
+.source-line a{font-weight:600}
+.verdict{margin:22px 0 0;background:var(--ink);color:var(--bg);border-radius:14px;padding:20px 22px}
+.verdict h2{font-size:1.25rem;margin-bottom:8px;color:inherit}
+.verdict p{margin:6px 0}
+.verdict strong{color:var(--gold)}
+@media (prefers-color-scheme: light){ .verdict{background:#2b1d12;color:#fdf6e9} .verdict strong{color:#e8a317} }
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 4px}
+nav.toc a{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px;text-decoration:none;font-weight:600;font-size:.92rem;color:var(--ink);background:var(--panel)}
+section{margin-top:44px}
+.sec-head{border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:18px}
+.sec-head h2{font-size:clamp(1.6rem,4vw,2.2rem)}
+.sec-head p{color:var(--muted);margin:6px 0 0;max-width:46em}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:760px){.grid.two{grid-template-columns:1fr 1fr}.grid.three{grid-template-columns:1fr 1fr 1fr}}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:18px}
+.card h3{font-size:1.18rem;margin-bottom:6px}
+.card p{margin:6px 0;font-size:.97rem}
+.tier{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;margin-bottom:8px}
+.t-verified{background:var(--green-bg);color:var(--green)}
+.t-supported{background:var(--blue-bg);color:var(--blue-ink)}
+.t-notfound{background:var(--amber-bg);color:var(--amber-ink)}
+.t-contra{background:var(--red-bg);color:var(--red)}
+.t-testimony{background:var(--amber-bg);color:var(--amber-ink)}
+.big-num{font-family:Georgia,serif;font-size:1.9rem;font-weight:700;line-height:1.1;margin:8px 0 2px}
+.small{font-size:.88rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.timeline{list-style:none;margin:0;padding:0}
+.timeline li{display:grid;grid-template-columns:86px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.timeline .yr{font-family:Georgia,serif;font-weight:700;font-size:1.05rem;color:var(--accent)}
+.timeline p{margin:2px 0}
+.lab-note{background:var(--panel2);border-radius:12px;padding:14px 16px;font-size:.95rem}
+.callout{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:12px 16px;margin:14px 0}
+.calc{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:18px}
+.calc h3{font-size:1.15rem}
+.calc label{display:block;font-weight:700;font-size:.92rem;margin:14px 0 4px}
+.calc input[type=range]{width:100%;min-height:36px;accent-color:var(--accent2)}
+.calc .val{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.out{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:14px 16px;margin-top:14px;font-size:.95rem}
+.out .big{font-family:Georgia,serif;font-size:1.45rem;font-weight:700;color:var(--gold);display:block;line-height:1.25}
+.out p{margin:4px 0}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600;font-size:.95rem}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--accent2);flex:none}
+button,.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:.95rem;cursor:pointer}
+@media (prefers-color-scheme: light){ button,.btn{background:#2b1d12;color:#fdf6e9;border-color:#2b1d12} }
+button.secondary{background:transparent;color:var(--ink)}
+.post{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.post h3{font-size:1.2rem}
+.post-text{white-space:pre-wrap;background:var(--panel2);border-radius:10px;padding:16px;font-size:.94rem;line-height:1.65;margin:12px 0;max-height:520px;overflow:auto}
+.post .meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.copied{font-size:.9rem;font-weight:700;color:var(--green)}
+details{border:1.5px solid var(--line);border-radius:12px;padding:6px 16px;background:var(--panel)}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+footer{margin-top:52px;border-top:2px solid var(--ink);padding-top:16px;font-size:.9rem;color:var(--muted)}
+.quote{border-left:4px solid var(--gold);padding:4px 0 4px 16px;margin:14px 0;font-family:Georgia,serif;font-size:1.08rem}
+</style>
+</head>
+<body>
+<div class="wrap"><p class="small" style="border:1px solid #b7791f;padding:10px;border-radius:8px"><strong>ADOPTED BY ROBERT TILFORD · 2026-12-25</strong> — Fixes R1–R3 applied and verified at Awen's desk; publication status updated from the 2026-12-17 rebuild candidate.<br>Open item R4 disclosed inside: inherited NOT FOUND entries do not consistently preserve reproducible search routes, dates, and scopes, and remain provisional pending those logs.</p></div>
+<div class="wrap">
+
+<header class="hero">
+  <p class="kicker">Backdoor Paranormal · Desk Deep Dive · Hays, Kansas</p>
+  <h1>Eric W. Davis — <em>the physics, the claims, and the price tags</em></h1>
+  <p class="lede">He is the physicist whose name is dropped in every UFO conversation — the man who says he worked the classified side of the field, briefed Congress (his own account — staff-level, per the New York Times' 2020 reporting), and knows where the wreckage is kept. This page does two things his fan pages don't. It presents his physics in full — and then it <strong>works</strong> it, with his own numbers, in calculators you can run yourself.</p>
+  <p class="source-line">Built from one source, graded line by line: <a href="https://www.youtube.com/watch?v=KtE4kJ79yjc" target="_blank" rel="noopener">“UFO/UAP Disclosure Update with Eric W. Davis,” New Thinking Allowed with Jeffrey Mishlove</a> — recorded 23 March 2026, published 16 April 2026, 1:14:09. Every claim below carries its grade in the same breath: <strong>VERIFIED</strong> (in the public record), <strong>SUPPORTED</strong>, <strong>TESTIMONY</strong> (his word alone), <strong>NOT FOUND</strong>, or <strong>CONTRADICTED</strong>.</p>
+  <div class="verdict">
+    <h2>The bottom line, before the detail</h2>
+    <p><strong>His résumé checks out.</strong> A real PhD (University of Arizona, 1991). A real Air Force teleportation study (August 2004). Six real Defense Intelligence Agency reference documents in his name. About fifteen years at Hal Puthoff's EarthTech.</p>
+    <p><strong>His papers say “not yet.”</strong> Across that whole verified trail, no original experimental demonstration attributable to Davis is identified in the public portfolio reviewed here; the cited documents are reviews, surveys, concepts, or assessments. This is a bounded finding about the cited public record, not proof that no experiment, measurement, or device exists anywhere. On wormholes, the hard limits come from the Ford–Roman quantum inequalities his DIA paper works under — not from Davis himself. His own conclusion (Section V, “The Way Forward”) is conditional hope: it is possible that a traversable wormhole can be demonstrated in the laboratory <strong>as long as there is a focused, sustained level of long-term research support</strong> — while he is plain that one still does not know how to build one.</p>
+    <p>Both halves are true at once. This page holds them together — and below you will find <strong>seven Facebook posts, ready to paste</strong> (the opener, plus one for each finding), and <strong>one AI prompt</strong> to take his most promising lead to the next level.</p>
+  </div>
+  <nav class="toc" aria-label="On this page">
+    <a href="#man">The man</a>
+    <a href="#physics">The physics, presented</a>
+    <a href="#lab">Work it yourself — the lab</a>
+    <a href="#claims">What he claimed</a>
+    <a href="#nos">What he said no to</a>
+    <a href="#nextlevel">Take it to the next level — the AI prompt</a>
+    <a href="#posts">The Facebook posts</a>
+    <a href="#sources">Sources</a>
+  </nav>
+</header>
+
+<section id="man">
+  <div class="sec-head"><h2>The man — a real referee of far-edge physics</h2>
+  <p>His training matters for everything that follows: plasma astrophysics and data modelling first, relativity as a self-directed second career inside the breakthrough-propulsion community — the standing of a referee, not a program lead.</p></div>
+  <ol class="timeline">
+    <li><span class="yr">1991</span><div><p><strong>PhD in astrophysics, University of Arizona.</strong> Dissertation: <em>Diffusion in the Io Plasma Torus</em> — a computer model of the charged gas around Jupiter, supervised by Donald Shemansky. He did mission support with the Voyager Ultraviolet Spectrometer group through the Uranus (1986) and Neptune (1989) encounters — “worked on Voyager” is fair as mission-support language; the dissertation itself modelled the Io torus, not the spacecraft.</p><span class="tier t-supported">Supported — degree &amp; dissertation in the university repository</span></div></li>
+    <li><span class="yr">1996–2002</span><div><p><strong>NASA's Breakthrough Propulsion Physics (BPP) program runs</strong> at Lewis/Glenn under Marc G. Millis — propellantless propulsion, hyper-fast transit, vacuum energy, warp drives and wormholes. Davis stood inside its small circle and later co-edited its capstone volume with Millis: <em>Frontiers of Propulsion Science</em> (AIAA, 2009).</p><span class="tier t-verified">Verified</span></div></li>
+    <li><span class="yr">1996–2002</span><div><p><strong>NIDS, Skinwalker Ranch, Bigelow.</strong> Davis answered a May 1996 job ad and worked for Robert Bigelow's National Institute for Discovery Science until April 2002.</p><span class="tier t-testimony">First-person — his own account</span></div></li>
+    <li><span class="yr">2002–2004</span><div><p><strong>Air Force Research Laboratory, Edwards AFB.</strong> Contract principal investigator on advanced concepts from January 2002 — including the teleportation study below and, per his CV, a ball-lightning study area (no ball-lightning publication by Davis was found in the indexed literature).</p><span class="tier t-verified">Verified — teleportation report is public</span></div></li>
+    <li><span class="yr">2004–2018</span><div><p><strong>EarthTech International / Institute for Advanced Studies, Austin</strong> — about fifteen years with Hal Puthoff, studying the quantum vacuum and faster-than-light propulsion concepts. The output was papers and assessments. No original experiment is identified in the cited/reviewed record.</p><span class="tier t-verified">Verified as publications</span></div></li>
+    <li><span class="yr">2008–2010</span><div><p><strong>AAWSAP at BAASS, for the DIA.</strong> Scientific adviser (with Puthoff) to the DIA-funded program run by Bigelow Aerospace Advanced Space Studies — the program behind the 38 Defense Intelligence Reference Documents. Six of them are his (corrected list in the physics section).</p><span class="tier t-verified">Verified — DIA released the list, Jan 2022</span></div></li>
+    <li><span class="yr">2019–</span><div><p><strong>Aerospace Corporation (Dec 2019), then chief scientist</strong> — by his account, since summer 2025 — of a technology group in Herndon, Virginia, supporting defense and intelligence customers. He states on camera that his clearances are active again and that he is bound by a Standard Form 312 non-disclosure agreement.</p><span class="tier t-testimony">First-person — stated on camera</span></div></li>
+  </ol>
+</section>
+
+<section id="physics">
+  <div class="sec-head"><h2>The physics, presented</h2>
+  <p>Every idea Davis names is real published physics. That is not the dispute. The dispute is the bill — and the bill is printed in the same papers. Read each card whole: claim, record, and the honest gap.</p></div>
+
+  <div class="grid two">
+    <article class="card">
+      <span class="tier t-verified">Verified</span>
+      <h3>1 · The teleportation study — the receipt is public</h3>
+      <p><em>Teleportation Physics Study</em>, AFRL-PR-ED-TR-2003-0034, August 2004. Author: Eric W. Davis, Warp Drive Metrics, Las Vegas. Marked <strong>Approved for public release; distribution unlimited</strong>. USA TODAY reported at the time that the Air Force paid <strong>$25,000</strong> for the report, part of a $20.5 million advanced rocket and missile design contract (USA TODAY, 5 November 2004; the article is preserved in the Federation of American Scientists’ Secrecy News archive at sgp.fas.org/news/2004/11/usat110504.html).</p>
+      <p>What is in it: a literature survey in five chapters — quantum teleportation (the Bennett protocol: a quantum <em>state</em> transferred via entanglement plus an ordinary classical message; no matter moves, nothing beats light speed), speculative engineering, a chapter on psychic teleportation from the Chinese qigong literature, wormholes, and an extra-dimensional channel. Davis recommended further funded study of the psychic material and of wormholes. USA TODAY quoted the report's own conclusion on the psychic material: psychic teleportation is, in the report's words, “quite real and can be controlled” (USA TODAY, 5 November 2004). That is the report's claim as reported — the study itself is a literature survey, not an experiment. AFRL's own statement, carried by the same article, says: “There are no plans by the AFRL Propulsion Directorate for additional funding on this contract” — and that the views expressed were the author's, not the Air Force's.</p>
+      <p class="small">Any retelling that upgrades this to “the Air Force teleported things” is contradicted by the report itself. It is a study <em>about</em> teleportation — and Davis, asked on camera, says exactly that.</p>
+    </article>
+
+    <article class="card">
+      <span class="tier t-verified">Verified</span>
+      <h3>2 · Antimatter &amp; nuclear rockets — real ladder, impossible fuel</h3>
+      <p>The field's own performance ladder, from the AAWSAP documents: specific impulse as a fraction of light speed — <strong>fission 0.04 · fusion 0.119 · proton–antiproton 0.60 · electron–positron 1.0</strong> (pure gamma rays — which no mirror can reflect).</p>
+      <p>Antimatter's specific energy: <strong>180 MJ per microgram</strong>, ten orders of magnitude beyond chemical fuel. The price: a 2000 NASA figure of <strong>$64 trillion per gram</strong> for antiprotons; positrons projected at $720,000 per microgram. The world's entire historical antiproton output is measured in nanograms — antimatter cannot be mined, only manufactured particle by particle.</p>
+      <p class="small">Davis's telling is accurate. What it omits is the whole subject: the genre exists on paper precisely because the fuel does not exist in quantity.</p>
+    </article>
+
+    <article class="card">
+      <span class="tier t-verified">Verified</span>
+      <h3>3 · Laser sails — the one that needs no new physics</h3>
+      <p>Robert Forward published the laser-pushed lightsail in the 1960s: a perfect reflector feels twice the momentum of the light it reflects. Davis authored AAWSAP document No. 32, <em>Laser Lightcraft Nanosatellites</em>, on exactly this family. Its modern flagship is Breakthrough Starshot (2016): gram-scale sails, a ground laser array, ~0.2c to Alpha Centauri.</p>
+      <p>The problems are scale, not physics: a laser array of unprecedented power and cost, a sail that must not melt, a beam focused across light-seconds.</p>
+      <p class="small">Of everything on this page, this is the one where “he worked on it” means something closest to ordinary aerospace work. Try it in the lab below.</p>
+    </article>
+
+    <article class="card">
+      <span class="tier t-verified">Verified — the paper · the bill unpaid</span>
+      <h3>4 · Wormholes (Morris &amp; Thorne, 1988)</h3>
+      <p>Carl Sagan asked Kip Thorne for a physically legal way to move his <em>Contact</em> heroine. Thorne and Michael Morris ran relativity backwards: design the tunnel you want, then let Einstein's equations name the material it needs. The answer is the paper's famous bill — at the throat, radial tension must exceed energy density, τ₀ &gt; ρ₀c². They named such stuff <strong>“exotic matter.”</strong> No known material has the property.</p>
+      <div class="big-num">−0.71 Jupiter masses</div>
+      <p>of negative energy for a <strong>one-meter throat</strong> — from the table in Davis's own DIA document. A 100-meter throat: about −71 Jupiter masses. Tension at a 10-meter throat: ~5×10⁴¹ dyn/cm², falling only as the inverse square of the throat's linear dimension.</p>
+      <p class="small">Davis's 1998 WHIP paper, his 2001 “Wormhole-Stargates,” and his 2010 DIA document are all reviews and extensions of Morris–Thorne and Matt Visser. He is a knowledgeable expositor of other men's geometry.</p>
+    </article>
+
+    <article class="card">
+      <span class="tier t-supported">Supported — loosely retold</span>
+      <h3>5 · Warp drive — Alcubierre's bubble, Van Den Broeck's pocket</h3>
+      <p>Alcubierre (1994): contract space ahead, expand it behind; the ship sits still in flat space inside, feeling no acceleration and no time dilation. Alcubierre stated the cost himself — the bubble wall must be negative energy. Pfenning &amp; Ford applied the quantum inequalities: a 100-meter bubble needs at least <strong>~10⁶² kg</strong> of negative mass — more than the mass of the visible universe.</p>
+      <p>The “bigger inside, atom-sized throat” craft Davis describes is a real construction — but it is <strong>Van Den Broeck (1999)</strong>, not Alcubierre: keep the bubble's outer surface microscopic (a few <em>femtometers</em> — “atom-sized” is generous by five orders of magnitude) while the pocket inside measures 200 meters across. It cuts the bill to a few solar masses. Van Den Broeck himself concluded superluminal bubbles look unlikely in general relativity plus quantum field theory.</p>
+      <p class="small">Davis names neither man in the passage, and blends in the “extra dimension” framing from his own paper with Obousy. The geometry is legal. The invoice scales with it.</p>
+    </article>
+
+    <article class="card">
+      <span class="tier t-supported">Supported — published critique of one derivation step</span>
+      <h3>6 · The quantum vacuum — structured, yes · plumbable, no</h3>
+      <p>The best-measured laboratory example of negative energy is the <strong>Casimir effect</strong> (predicted 1948, measured to precision): at a one-micrometer plate gap, about <strong>−4×10⁻⁴ J/m³</strong>. A wormhole throat needs ~10⁴² J/m³. The gap is roughly <strong>45 orders of magnitude</strong> — and the Ford–Roman quantum inequalities prove it is not just practical: large negative energy is permitted only in vanishingly thin, brief arrangements, and, in applicable quantum-interest formulations, negative-energy pulses are constrained by compensating positive energy; the precise statement depends on the state, sampling function, and theorem assumptions. For a one-meter throat, the exotic band is ~10⁻²¹ m thick — a millionth of a proton's width.</p>
+      <p>EarthTech's program — vacuum-energy extraction, zero-point inertia (Haisch–Rueda–Puthoff, 1994), Puthoff's polarizable-vacuum reformulation — was tested in print once, hard: <strong>Levin (Physical Review A, 2009)</strong> published a theoretical critique of a component of the Haisch–Rueda–Puthoff inertia derivation. It is not an experimental test of the whole EarthTech program. No practical cyclic vacuum-energy extraction has been demonstrated; that is distinct from claiming that no energy exchange with quantum fields can occur in any context.</p>
+      <p class="small">Davis's phrase “multi-layered quantum vacuum structure” is his program's house language; I found no use of it as a term of art in field theory. About fifteen years at EarthTech produced no original experiment identified in the cited/reviewed record — his own narrative of those years (studies, concepts, assessments) quietly agrees.</p>
+    </article>
+  </div>
+
+  <article class="card" style="margin-top:16px">
+    <span class="tier t-verified">Verified — corrected list</span>
+    <h3>The six DIA documents attributed to him</h3>
+      <p class="callout"><strong>Employment distinction:</strong> DIA authorship or attribution is not DIA employment. The released FOIA correspondence identifies Davis as a Bigelow Aerospace contractor, not a DIA employee. The six documents are government-commissioned reference products, not evidence that he was on the DIA staff.</p>
+    <p>The DIA released the list of 38 Defense Intelligence Reference Documents in January 2022. Davis's six — verified against his own EarthTech publications list (an earlier desk pass listed three wrong titles; the correction is dated 2026-12-16 and stands in the file):</p>
+    <table>
+      <tr><th>Document</th><th>What it is</th></tr>
+      <tr><td><em>Traversable Wormholes, Stargates, and Negative Energy</em> (DIA-08-1004-004, 2010)</td><td>A careful review of Morris–Thorne and Visser. Its conclusion (Section V, “The Way Forward”): it is possible that a traversable wormhole can be demonstrated in the laboratory as long as there is a focused, sustained level of long-term research support; a game changer may appear that could dramatically accelerate or alter the direction of the effort; small amounts of negative energy are already made in the lab, but it is not yet known whether larger amounts can be produced over extended regions; and one still does not know how to build a traversable wormhole.</td></tr>
+      <tr><td><em>Warp Drive, Dark Energy, and the Manipulation of Extra Dimensions</em> (Obousy &amp; Davis, DIA-08-1004-001)</td><td>Derives a Casimir energy from compact extra dimensions and asks if it could power an Alcubierre bubble. Its own arithmetic still leaves the budget astronomical.</td></tr>
+      <tr><td><em>Laser Lightcraft Nanosatellites</em> (DIA-08-1011-001)</td><td>Beamed-energy propulsion — the most conventional item in his portfolio.</td></tr>
+      <tr><td><em>Concepts for Extracting Energy from the Quantum Vacuum</em> (DIA-08-1004-007)</td><td>The EarthTech vacuum program on paper. See card 6 for the mainstream verdict.</td></tr>
+      <tr><td><em>Antigravity for Aerospace Applications</em> (DIA-08-1003-018)</td><td>Review and assessment, in the same genre as all the others.</td></tr>
+      <tr><td><em>Quantum Tomography of Negative Energy States in the Vacuum</em> (DIA-08-1102-007, 2011)</td><td>On measuring negative-energy states — the laboratory end of the Casimir story.</td></tr>
+    </table>
+    <p class="small" style="margin-top:10px">This is the cleanest fact/fiction separator in his career, because it needs no outside referee: the same man wrote for the DIA that a laboratory wormhole might be demonstrated under focused, sustained long-term research support — and that nobody yet knows how to build one — and speaks on camera in the grammar of a man close to hardware. The hard caution in the document belongs to the Ford–Roman quantum inequalities it works under; Davis's own conclusion is conditional hope under sustained research. The documents are the ones with his name, his equations, and his caveats on them.</p>
+  </article>
+
+  <div class="grid two" style="margin-top:16px">
+    <article class="card">
+      <span class="tier t-notfound">Not found</span>
+      <h3>“Topological inversion”</h3>
+      <p>Davis's name for craft that are bigger inside than out. The <em>geometry</em> is Van Den Broeck's 1999 paper (card 5). I found no use of the <em>term</em> in the wormhole or warp literature as a technical term — it is UFO-discourse coinage for the “bigger on the inside” motif Vallée has catalogued for decades. The phenomenon itself — measured craft interiors exceeding hulls — has <strong>no instrumented case in the open record</strong>. Testimony only. (His sizing of the universe in the same passage — “150 billion light-years” — is also off: the measured observable universe is ~93 billion light-years across.)</p>
+    </article>
+    <article class="card">
+      <span class="tier t-verified">Verified — narrow &amp; standard</span>
+      <h3>Entanglement &amp; the observer — the question behind this dive</h3>
+      <p><strong>Entanglement:</strong> it enters his work in exactly one substantial place — Chapter 1 of the teleportation study, reviewing the Bennett protocol. His summary is technically straight, limits intact: no matter moves, no energy moves, nothing outruns the classical message. <strong>The observer effect:</strong> nowhere in his physics. A warp metric does not care who looks at it. Consciousness enters his work through the other door — the six-layer model with Jacques Vallée (2003 Porto conference paper; journal listing under verification), whose Layer V catalogues <em>witness reports</em> of psychic effects. A catalogue of reports about observers is not a physics of observation, and his papers never claim it is.</p>
+    </article>
+  </div>
+</section>
+
+<section id="lab">
+  <div class="sec-head">
+  <h2>Work it yourself — the lab</h2>
+  <p>Robert's instruction was to present the physics <em>and then try to work it</em>. So here it is, worked. Every calculator below runs the published model from the papers above — Morris–Thorne, Ford–Roman, Van Den Broeck, Casimir, Forward. Move the sliders. The verdict line at the bottom of each one is the honest part.</p></div>
+  <p class="lab-note"><strong>How to read these:</strong> none of them asks whether the mathematics is legal — it is. Each one prices it. When a result says “about 45 orders of magnitude short,” that is not an opinion about Eric Davis. It is arithmetic from his own field's papers, including his own.</p>
+
+  <div class="grid two" style="margin-top:16px">
+    <div class="calc" id="calc-wormhole">
+      <h3>🕳️ The wormhole price tag</h3>
+      <p class="small">Model: Davis's own DIA table (DIA-08-1004-004, after Visser) — exotic mass scales linearly with the throat's linear dimension (width/diameter); throat tension ≈ 5×10⁴¹ dyn/cm² × (10 m / r₀)². Note: the underlying formulas are stated in terms of throat radius r₀ — reading the slider's linear dimension as a width or diameter instead changes the figures by about 2–4×.</p>
+      <label for="wh-r">Throat linear dimension (width/diameter): <span class="val" id="wh-r-val">1 m</span> — a doorway a person could walk through</label>
+      <input type="range" id="wh-r" min="1" max="1000" step="1" value="1">
+      <div class="out">
+        <span class="big" id="wh-mass">−0.71 Jupiter masses</span>
+        <p id="wh-kg"></p>
+        <p id="wh-tension"></p>
+        <p><strong>Verdict:</strong> negative energy in a quantity no laboratory has come within dozens of orders of magnitude of producing — that bound is the Ford–Roman quantum inequalities', not Davis's, and Davis's own later paper (Maclay &amp; Davis, 2019) challenges how well that bound holds against squeezed-light data. Davis's own conclusion is conditional hope under sustained research: a laboratory demonstration is possible with focused, sustained long-term support, though one still does not know how to build a traversable wormhole.</p>
+      </div>
+    </div>
+
+    <div class="calc" id="calc-warp">
+      <h3>🚀 The warp-bubble bill</h3>
+      <p class="small">Model: Ford–Pfenning scaling, calibrated at ≈ −6.2×10⁶² kg for a 100 m bubble at light speed with the quantum-inequality wall thickness. The pocket toggle displays a fixed illustrative few-solar-mass estimate inspired by Van Den Broeck; the radius slider does not govern this mode. It is not a recalculation of the full Van Den Broeck metric. The speed scaling is a simple linear illustration, not a derived result.</p>
+      <label for="wp-r">Bubble radius: <span class="val" id="wp-r-val">100 m</span></label>
+      <input type="range" id="wp-r" min="10" max="200" step="5" value="100">
+      <label for="wp-v">Bubble speed: <span class="val" id="wp-v-val">1.0 × light speed</span></label>
+      <input type="range" id="wp-v" min="0.1" max="10" step="0.1" value="1">
+      <label class="check"><input type="checkbox" id="wp-pocket"> Use the Van Den Broeck pocket (fixed illustrative few-solar-mass estimate; radius slider does not apply)</label>
+      <div class="out">
+        <span class="big" id="wp-mass"></span>
+        <p id="wp-solar"></p>
+        <p id="wp-verdict"></p>
+      </div>
+    </div>
+
+    <div class="calc" id="calc-casimir">
+      <h3>⚖️ The Casimir gap — the best-measured negative energy example</h3>
+      <p class="small">Model: u = −π²ħc / (720a⁴) for plate separation a. This is real, measured physics — the floor everything else must be built from.</p>
+      <label for="cs-a">Plate separation: <span class="val" id="cs-a-val">1.0 µm</span></label>
+      <input type="range" id="cs-a" min="-1" max="1" step="0.05" value="0">
+      <div class="out">
+        <span class="big" id="cs-u"></span>
+        <p>A wormhole throat needs ~10⁴² J/m³ — that figure applies to a roughly meter-scale throat; at 10 m it is about 5×10⁴⁰ J/m³.</p>
+        <p id="cs-gap"></p>
+        <p><strong>Verdict:</strong> that gap is the whole story of exotic propulsion in one number.</p>
+      </div>
+    </div>
+
+    <div class="calc" id="calc-qi">
+      <h3>⏱️ The quantum-inequality ceiling</h3>
+      <p class="small">Model: Order-of-magnitude illustration only: a schematic Ford–Roman-style scaling |ρ| ~ ħ/(c³τ⁴). This is not a complete universal quantum inequality. Quantum-interest statements apply under specified assumptions and do not mean every negative-energy configuration follows one simple repayment rule.</p>
+      <label for="qi-t">Illustrative sampling duration (not a universal bound): <span class="val" id="qi-t-val">1 second</span></label>
+      <input type="range" id="qi-t" min="-12" max="0" step="0.25" value="0">
+      <div class="out">
+        <span class="big" id="qi-u"></span>
+        <p id="qi-note"></p>
+        <p><strong>Verdict:</strong> this ceiling — not disbelief — is what bounds out meter-scale wormholes and warp bubbles at useful energies. Davis's own DIA document works under it and does not dispute it — with one later qualification: in Maclay and Davis (2019), Davis co-authored a paper questioning a particular proposed inequality as applied to squeezed-light data. That later work disputes one proposed inequality, not the framework as a whole (see the Maclay and Davis qualification in the physics section).</p>
+      </div>
+    </div>
+
+    <div class="calc" id="calc-sail">
+      <h3>⛵ The lightsail — the honest one</h3>
+      <p class="small">Model: Forward's lightsail. Force F = 2P/c for a perfect reflector, doing work over the distance the beam stays focused; the speed is computed relativistically — γ = 1 + Fd/(mc²), β = √(1 - 1/γ²) — so it approaches light speed but never reaches or exceeds it. No new physics — only scale. The model ignores the Doppler drop in radiation force as the sail speeds up, so it overstates speed at high β.</p>
+      <label for="ls-p">Laser power: <span class="val" id="ls-p-val">100 GW</span> (Breakthrough Starshot's design point)</label>
+      <input type="range" id="ls-p" min="1" max="200" step="1" value="100">
+      <label for="ls-m">Sail + craft mass: <span class="val" id="ls-m-val">1 gram</span></label>
+      <input type="range" id="ls-m" min="0.5" max="100" step="0.5" value="1">
+      <label for="ls-d">Beam stays on the sail for: <span class="val" id="ls-d-val">10 million km</span></label>
+      <input type="range" id="ls-d" min="1" max="100" step="1" value="10">
+      <div class="out">
+        <span class="big" id="ls-v"></span>
+        <p id="ls-a"></p>
+        <p><strong>Verdict:</strong> the only calculator on this page whose answer is “hard engineering and money” instead of “a form of energy that does not exist in quantity.”</p>
+      </div>
+    </div>
+
+    <div class="calc" id="calc-teleport">
+      <h3>✨ “Teleportation,” honestly — the Bennett protocol</h3>
+      <p class="small">Chapter 1 of Davis's own study, walked step by step. This is what quantum teleportation actually is — and the two facts it can never escape are printed at the end.</p>
+      <p id="tp-step" style="min-height:5.2em;font-weight:600">Step 1 of 4 — Share an entangled pair. Alice and Bob each hold one particle of an entangled pair, prepared together beforehand. Nothing has been sent yet.</p>
+      <button type="button" id="tp-next">Next step →</button>
+      <div class="out">
+        <p>🚫 No matter moves. &nbsp; 🚫 No energy moves.</p>
+        <p>🐢 The classical message travels at or below light speed — so nothing arrives faster than light. And the original state is destroyed in the measuring. That is the honest version of “teleportation,” and it fits on one screen.</p>
+      </div>
+    </div>
+  </div>
+      <section class="card" id="maclay-davis-2019" style="margin-top:16px">
+      <h3>Maclay &amp; Davis (2019): an important qualification</h3>
+      <p>The 2010 wormhole report uses quantum-inequality constraints in assessing negative energy. A later paper by Maclay and Davis, <em>Testing a Quantum Inequality with a Meta-analysis of Data from Squeezed Light</em> (2019), questions a proposed inequality when applied to squeezed-light data. That paper demonstrates no wormhole and does not invalidate quantum inequalities as a whole. The defensible reading is that Davis's later work disputes a particular proposed inequality/application, not that he rejects the entire quantum-inequality framework. The authors' own framing in their abstract is stronger: in all physically reasonable cases the proposed inequality “is violated by much or all of the measured data,” which “brings into question the basis for QI” (Maclay &amp; Davis, abstract). The desk's narrower reading above is this page's, and the difference is left standing.</p>
+      <p><a href="https://arxiv.org/abs/1806.01269" target="_blank" rel="noopener">Maclay &amp; Davis paper (arXiv:1806.01269)</a> — published as “Testing a Quantum Inequality with a Meta-analysis of Data from Squeezed Light,” <em>Foundations of Physics</em> 49, 797–815 (2019).</p>
+    </section>
+</section>
+
+<section id="claims">
+  <div class="sec-head"><h2>What he claimed — the disclosure sweep</h2>
+  <p>Measured purely as a disclosure event, the interview is extraordinary: a self-described currently cleared man giving a bounded inventory, a first-person program confirmation, and a full access map in one sitting. Measured as evidence, it remains single-source testimony throughout. Both sentences are true at once.</p></div>
+
+  <div class="grid two">
+    <article class="card">
+      <span class="tier t-testimony">Testimony — first-person in form · 56:41–57:20</span>
+      <h3>The count he wouldn't give — and the bound he gave anyway</h3>
+      <p>He says the exact number of recovered craft is classified and declines it — then bounds it: <strong>“south of 40.”</strong> Most recovered intact, not crashed. Roughly <strong>two-thirds recovered from the sea</strong>. A few held in foreign countries he will not name. Later in the interview (57:29–57:37), he states that his clearances are currently active; the transcript does not establish an exact elapsed interval.</p>
+      <p class="small"><strong>DESK INFERENCE:</strong> A security officer's first flag: decline the number, then hand over a bound, a condition split, an environment split, and a custody split in one breath — the compilation problem, exactly as security doctrine describes it. The choice to fence the number in is the news. The number itself is his claim. Keep the two separate.</p>
+    </article>
+    <article class="card">
+      <span class="tier t-testimony">Testimony — first-person · 1:03:39–1:04:47</span>
+      <h3>The Lockheed–Bigelow transfer — “I was in the middle of that”</h3>
+      <p>Asked about the reported attempt to move recovered material from Lockheed Martin to Bigelow Aerospace, Davis says he was in the middle of it, flags it himself as still classified, and specifies: it was <strong>wreckage, not an intact craft</strong>; he cannot say which part of Lockheed Martin; the transfer <strong>fell through because someone at the CIA stopped it</strong>.</p>
+      <p class="small">Program existence, parties, materiel type, outcome, and the blocking agency — the things classification most commonly protects, all given in one passage, by a participant.</p>
+    </article>
+    <article class="card">
+      <span class="tier t-testimony">Testimony — secondhand · 29:02–54:19</span>
+      <h3>The Holloman / Bush narrative — the centerpiece, the weakest sourcing</h3>
+      <p>Davis retells private phone conversations with former CIA Director George H. W. Bush: an April 1964 event at Holloman AFB — three craft approached, one landed, a tall human-like being met three senior Air Force officers and two CIA civilians, and a helicopter crew diverted from a White Sands missile shoot filmed it. Bush, arriving as Director in 1976, was allegedly told he lacked the need to know to see the film; access, he was told, runs through the President's National Security Advisor. The film allegedly sits with the Defense Audiovisual Agency.</p>
+      <p class="small">The chain is liaison officer → Bush → Davis → camera, across five decades. Bush died in 2018 and cannot confirm or deny. A Holloman landing story was in public circulation decades earlier: filmmakers Robert Emenegger and Allan Sandler said the Air Force promised them footage of a 1964 landing at Holloman Air Force Base, and their 1974 film <em>UFOs: Past, Present, and Future</em> presented a dramatized version of it (the film’s record: en.wikipedia.org/wiki/UFOs:_Past,_Present,_and_Future). The film’s own dramatized scenario, as summarized in that record, runs: three unidentified objects approach Holloman, a helicopter with a professional photographer aboard shoots film, and one craft breaks away and lands — closely matching the specific details of Davis's retelling. That documents a story in circulation — not a landing. The Bush layer is Davis’s alone. Attributed testimony — never a finding.</p>
+    </article>
+    <article class="card">
+      <span class="tier t-testimony">Testimony — first-person · 16:18–21:10</span>
+      <h3>The Grusch origin claim — seeding, not publishing</h3>
+      <p>Davis states that David Grusch's road began with Davis's own classified briefings: arranged through UAP Task Force director Jay Stratton, delivered over about two days in Colorado Springs in the first week of March 2020, Grusch present as the NRO liaison. Grusch then used that map, gained access himself, and filed his inspector-general complaint. Davis also states he recently briefed Rep. Luna's UAP subcommittee (travel funded by the Disclosure Foundation), the Pentagon, and the Senate Select Committee on Intelligence in its secure room. On the Luna briefing specifically: it is stated by Davis, and corroborated only that he appeared at the May 2025 House Oversight event — the Disclosure Foundation's “Understanding UAP” event of 1 May 2025, where he sat on a science panel hosted by the House Committee on Oversight and Accountability. The only sources for a Luna-subcommittee briefing itself repeat Davis's 2026 interview.</p>
+      <p class="small">Specific and dated — checkable in principle against briefing records; no public record was checked in this pass. The supported public anchor is narrower: in 2020 the New York Times reported Davis's own account of a classified briefing to a Defense Department agency “as recently as March” of that year, and of briefings the previous October to staff of the Senate Armed Services and Intelligence committees — staff-level, and his account as reported. Note the mechanism his account describes: nothing released — one cleared insider briefs another, who walks the programs himself and files through the IG channel. That is how the modern disclosure story has publicly unfolded since 2023, and Davis places himself at the head of the chain. (He misdates Grusch's public testimony to 2022, hedging; the hearing was July 2023 — a small error that fixes the weight the large claims can carry.)</p>
+    </article>
+    <article class="card">
+      <span class="tier t-testimony">Testimony — secondhand, unnamed source · 1:02:10–1:03:20</span>
+      <h3>The levitating craft at Wright-Patterson</h3>
+      <p>An unnamed TRW source allegedly told Davis that an engineer inside an intact craft at a Wright-Patterson program touched its controls — not manual, not human-style, activated by touch — and the craft levitated and could not be shut down, and was left levitating in a secured hangar.</p>
+      <p class="small">Weakest sourcing of the set. Taken at face value, though, it says something consistent with his own denial that humans have piloted retrieved craft: an exploitation effort stalled at control and comprehension — decades of custody without operation.</p>
+    </article>
+    <article class="card">
+      <span class="tier t-testimony">Testimony — secondhand · 38:37–46:11</span>
+      <h3>The access architecture — the map itself</h3>
+      <p>Access coordinated through the National Security Advisor. CIA directors read in only when an event requires presidential response, deliberately kept at a distance for plausible deniability — because recoveries on foreign soil or in foreign waters without consent are politically explosive. Escalation runs from program offices through the CIA's executive director.</p>
+      <p class="small">In security practice, the map of who knows what is often more sensitive than any single fact on it, because it tells an adversary where to aim. Custody concentrated in very few hands; government as gatekeeper more than operator.</p>
+    </article>
+  </div>
+  <p class="lab-note" style="margin-top:16px"><strong>The counterweight, recorded fairly:</strong> the same transcript shows repeated self-limiting — he declines the exact count, which part of Lockheed Martin, the foreign countries' names, and Grusch's civilian superior's name, and states his SF-312 boundary before taking questions. The flags stand on the aggregate, not on any single sentence — which is precisely how OPSEC reviews are written. Nothing here draws a conclusion about whether any law or agreement was breached; that judgement belongs to the agencies that hold his agreements, on records this desk does not have.</p>
+</section>
+
+<section id="nos">
+  <div class="sec-head"><h2>The insider who says no</h2>
+  <p>His believers quote his yeses. His nos are on the same tape — and they cut against his own side's favorite stories. A discriminating witness is still a single witness; his denials do not validate his affirmations. But they are part of the record, and the record is the whole point.</p></div>
+  <div class="grid two">
+    <article class="card"><h3>Human-built starships</h3><div class="quote">“That's bunk. That's pure bunk.”</div><p>Of Linda Moulton Howe's claim of American starships named for presidents or admirals (56:24): no programmatics, no funding, and a starship would be too hard to hide.</p></article>
+    <article class="card"><h3>Treaties with aliens</h3><p>Of the Eshed and Hellyer claims (48:00): he has come across <strong>nothing</strong> in the classified channel that discusses, implies, or infers treaties with alien races.</p></article>
+    <article class="card"><h3>The Eisenhower meeting</h3><p>(1:04:55) The story that President Eisenhower met an alien was, he states, <strong>proven false</strong> — investigated by him, Puthoff's investigators, and open-minded historians.</p></article>
+    <article class="card"><h3>“Valiant Thor”</h3><p>(1:05:13) The human-looking alien living in Washington: he does not buy it, nothing of it surfaced in AAWSAP's work, and the source's character and access should be questioned.</p></article>
+    <article class="card"><h3>Humans piloting retrieved craft</h3><p>(1:03:20) He is <strong>not aware</strong> of humans piloting retrieved craft — and reports of pilots sickened by time dilation are news to him.</p></article>
+    <article class="card"><h3>AAWSAP &amp; summoning</h3><p>(1:06:40) Using psychics to summon UFO appearances was <strong>not</strong> part of AAWSAP's work — while allowing that a small number of credible psychics, countable on two hands, appear able to elicit appearances.</p></article>
+  </div>
+
+  <article class="card" style="margin-top:16px">
+    <span class="tier t-notfound">Not found — and the desk's own correction stands here too</span>
+    <h3>The Nobel claim, checked</h3>
+    <p>At 24:33, Davis says Hal Puthoff was nominated for a Nobel Prize in 1993 or 1994 for the <em>Physical Review</em> quantum-vacuum papers, and points to the source himself: <em>Science News</em>. We checked. The coverage he was reaching for is real but it is <strong><em>Science</em>, not <em>Science News</em></strong> — Robert Matthews, “Inertia: Does Empty Space Put up the Resistance?”, <em>Science</em> Vol. 263, 4 February 1994, pp. 612–614. Its full text contains <strong>no mention of any Nobel nomination</strong>. My searches of <em>Science News</em> 1993–94 found no item (search route not logged, so provisional). Nobel nominations are sealed for fifty years, so 1993/94 stays locked until 2044–45 — the nomination is <strong>NOT FOUND</strong>, and the citation as offered is <strong>not supported by the record found so far</strong>.</p>
+    <p>No source was found for the nomination itself. The claim circulates on social media and in tabloid coverage without a cited source, and this page offers no theory of its origin. This desk got this one wrong first, too — its earliest pass repeated a different wrong version of the story (1970s, the tunable laser; the actual Puthoff–Pantell patent is US 3,624,421, <em>Tunable Raman Laser</em>, 1971) — and corrected it in writing, dated, with the error left standing. That is the rule here, for us and for him alike: <strong>if it can be destroyed by the truth, it deserves to be destroyed by the truth.</strong></p>
+  </article>
+</section>
+
+<section id="nextlevel">
+  <div class="sec-head"><h2>Take it to the next level — the AI prompt</h2>
+  <p>Of everything in Davis's trail, one question sits underneath three of his DIA papers at once: <strong>the negative-energy ledger</strong> — how much negative energy a warp drive or a wormhole <em>requires</em>, against how much quantum physics <em>permits</em>. Warp drive, wormholes, and his vacuum-tomography paper all turn on that single scale. It is also the one lead that is honestly <strong>computable</strong>: published numbers exist on both sides of the ledger, and they can be checked. One firm line, so nothing is oversold: no app takes the physics past its papers. The prompt below sends Perplexity or ChatGPT to run that lead down and code it out — and its own conclusion must be the papers' conclusion, stated honestly: the Ford–Roman quantum inequalities bound what is permitted, while Davis's own conclusion is conditional hope — a laboratory wormhole may be demonstrable under focused, sustained long-term research support, and one still does not know how to build one.</p></div>
+  <article class="post">
+    <div class="meta"><h3>The carry — one block, whole, for Perplexity or ChatGPT</h3><button type="button" data-copy="aiprompt">Copy prompt</button></div>
+    <div class="post-text" id="aiprompt">A research-and-build commission, in two parts. The subject is one lead from the published work of astrophysicist Eric W. Davis: the negative-energy ledger behind warp drive and traversable wormholes — the question his DIA papers "Warp Drive, Dark Energy, and the Manipulation of Extra Dimensions," "Traversable Wormholes, Stargates, and Negative Energy," and "Quantum Tomography of Negative Energy States in the Vacuum" all turn on: how much negative energy do these designs require, and how much does quantum physics permit?
+
+PART ONE — RUN IT DOWN. From published, citable sources only, assemble the ledger: the original Alcubierre warp-drive energy estimate and the published reductions that followed (Van Den Broeck's pocket geometry and its successors); the Morris–Thorne wormhole exotic-matter requirement; and the Ford–Roman quantum inequality, which bounds how much negative energy can exist, in what amount, for how long. Every figure carries its paper, its authors, and its year. Where published estimates disagree, show the range and say why. Where a number cannot be traced to a published source, mark it NOT FOUND — do not estimate it yourself.
+
+PART TWO — CODE IT. Build one standalone HTML application (no external libraries, no accounts, nothing leaves the user's device) that lets a visitor work the ledger: choose a design (a warp bubble of a chosen size and speed, or a wormhole throat of a chosen linear dimension (width/diameter)), and the app shows the negative energy required, the negative energy the quantum inequality permits over the relevant scale, and the gap between them in plain comparisons — solar outputs, planetary masses, years of world energy use. Every constant in the code is named, sourced, and visible. The app's own conclusion must state the papers' conclusions honestly, not a sales pitch: the Ford–Roman quantum inequalities set the hard bounds, while Davis's own wormhole paper concludes (Section V, "The Way Forward") that it is possible a traversable wormhole can be demonstrated in the laboratory as long as there is a focused, sustained level of long-term research support, that a game changer may appear that could dramatically accelerate or alter the direction of the effort, that small amounts of negative energy are already made in the lab but it is not yet known whether larger amounts can be produced over extended regions, and that one still does not know how to build a traversable wormhole — and the app says so on its face.
+
+Deliver: the HTML file with its SHA-256, the source ledger as a written list, and a short report — what the app computes, what you verified, what you could not test, and what you could not find. Claims are tiered throughout: published result, published estimate, and speculation are three different things and are labelled as such.</div>
+    <span class="copied" data-copied-for="aiprompt" hidden>Copied ✓ — ready to carry to Perplexity or ChatGPT.</span>
+  </article>
+</section>
+
+<section id="posts">
+  <div class="sec-head"><h2>✨ Inspired by Davis — the Facebook posts</h2>
+  <p>Here are <strong>seven</strong> — the opener first, then one per finding — each one graded, each one carrying its source, each one ready to paste whole. Tap <strong>Copy post</strong>, then paste it on Facebook with the picture noted under it.</p></div>
+
+  <article class="post">
+    <div class="meta"><h3>Post 0 — The Opener: The Chatterbox Who Opened the Treasure Trove</h3><button type="button" data-copy="post0">Copy post</button></div>
+    <p class="small">This is tonight's post — the one that opens the series. It carries the interview link. One line is marked in brackets: paste this page's own link there once the page is shared, and the post points home to the deep dive as well.</p>
+    <div class="post-text" id="post0">THE CHATTERBOX WHO OPENED THE TREASURE TROVE
+
+Eric W. Davis is an astrophysicist — PhD, University of Arizona, 1991. He wrote the Air Force's Teleportation Physics Study. Six of his papers sit in the Defense Intelligence Agency's own released files, on warp drive, wormholes, and energy from the vacuum. For about fifteen years he worked beside Hal Puthoff at EarthTech. His resume is real. We checked the cited public records behind it.
+
+Then this spring he sat down with Jeffrey Mishlove on New Thinking Allowed — a man who says on camera that his security clearances are active and that he is bound by a non-disclosure agreement — and he talked.
+
+He would not give the number of recovered craft. Then he bounded it anyway: fewer than forty. Most of them, he said, came down intact rather than crashed, and about two-thirds were recovered from the sea.
+
+Asked about the reported attempt to move recovered material from Lockheed Martin to Bigelow Aerospace, he said he "was in the middle of that." It was wreckage, not an intact craft — and the CIA, he said, stopped it.
+
+He said David Grusch's road to Congress began with Davis's own briefings, in Colorado Springs in March 2020.
+
+And he is no man's echo. In the same interview he called the story of human-built starships "pure bunk," rejected the Eisenhower meeting outright, and said he has never seen any evidence of treaties with aliens in the classified channel. He sorts claims into his and not-his, on camera.
+
+MY HONEST WORD ON THIS
+
+Everything above the line is his testimony — one man's word, no documents produced, and this desk grades it exactly that way. His papers are verified. His claims are his. The distance between those two is the most interesting story in the field, and this series will walk it, one post at a time, with the evidence shown.
+
+His physics inspired us to do the checking. That is what inspiration is for.
+
+Watch the interview and judge for yourself:
+https://www.youtube.com/watch?v=KtE4kJ79yjc
+
+The deep dive — his physics, presented and worked, with the calculators and the whole graded file:
+[PASTE THE DEEP-DIVE PAGE LINK HERE]
+
+— Robert Tilford, Backdoor Paranormal, Hays, Kansas
+Prepared with AI assistance — Awen, created with help from Meta AI.
+
+#UAP #Disclosure #EricDavis #NewThinkingAllowed</div>
+    <span class="copied" data-copied-for="post0" hidden>Copied ✓ — ready to paste on Facebook.</span>
+  </article>
+
+  <article class="post">
+    <div class="meta"><h3>Post 1 — The Teleportation Study</h3><button type="button" data-copy="post1">Copy post</button></div>
+    <p class="small">Picture: the report's own cover page (AFRL-PR-ED-TR-2003-0034, August 2004). A real document; no generated art.</p>
+    <div class="post-text" id="post1">🛸 THE AIR FORCE PAID FOR A TELEPORTATION STUDY — AND THE RECEIPT IS PUBLIC
+Eric Davis said it on camera. This time, the paper backs him.
+
+WHAT HAPPENED
+
+Physicist Eric W. Davis has been in the news again, talking about UFOs, recovered craft, and the physics he says he worked on for the government.
+
+One claim in that interview can be checked to the ground. Davis said his Air Force contract work included a study of teleportation.
+
+He was telling the truth.
+
+THE DOCUMENT
+
+In August 2004, the Air Force Research Laboratory at Edwards Air Force Base released a report called TELEPORTATION PHYSICS STUDY. The author is Eric W. Davis, of Warp Drive Metrics, Las Vegas. The report number is AFRL-PR-ED-TR-2003-0034, and the cover says APPROVED FOR PUBLIC RELEASE; DISTRIBUTION UNLIMITED.
+
+USA TODAY reported at the time that the Air Force paid $25,000 for the report, part of a $20.5 million advanced rocket and missile design contract (USA TODAY, 5 November 2004; preserved at sgp.fas.org/news/2004/11/usat110504.html).
+
+WHAT IS ACTUALLY IN IT
+
+This is where honesty matters. The report is a study ABOUT teleportation. It is not a machine, and it is not proof that anyone teleported anything.
+
+It reviews the real physics first: quantum teleportation, where the state of a particle is transferred using entanglement — no matter moves, and nothing travels faster than light.
+
+Then it ranges wider: wormholes, extra dimensions, and a chapter on psychic teleportation drawn from government studies and foreign research. Davis recommended further funded study — the report calls for $7.5 million to conduct psychic teleportation experiments (USA TODAY, 5 November 2004; preserved at sgp.fas.org/news/2004/11/usat110504.html).
+
+USA TODAY carried the Air Force Research Lab's own statement at the time: “The views expressed in the report are those of the author and do not necessarily reflect the official policy of the Air Force, the Department of Defense or the U.S. Government. … There are no plans by the AFRL Propulsion Directorate for additional funding on this contract.”
+
+MY HONEST WORD ON THIS
+
+A lot of what Davis says cannot be checked, and I will not print what I cannot check. This one can be. The study is real, his name is on it, and anybody can pull it and read it.
+
+What it proves is narrower than the headline people want. It proves an Air Force advanced-concepts office paid a contractor to survey the far edge of physics, from entanglement to psychokinesis — and AFRL's own statement, carried by USA TODAY at the time, said there were no plans for additional funding on the contract.
+
+That is strange enough on its own. It does not need dressing up.
+
+SOURCE — READ IT YOURSELF
+
+Teleportation Physics Study, Eric W. Davis, Air Force Research Laboratory, August 2004:
+https://archive.org/stream/DTIC_ADA425545/DTIC_ADA425545_djvu.txt
+
+The interview: "UFO/UAP Disclosure Update with Eric W. Davis," New Thinking Allowed with Jeffrey Mishlove, recorded 23 March 2026:
+https://www.youtube.com/watch?v=KtE4kJ79yjc
+
+— Robert Tilford, Backdoor Paranormal, Hays, Kansas
+Prepared with AI assistance — Awen, created with help from Meta AI.
+
+#Teleportation #AirForce #Physics #UAP</div>
+    <span class="copied" data-copied-for="post1" hidden>Copied ✓ — ready to paste on Facebook.</span>
+  </article>
+
+  <article class="post">
+    <div class="meta"><h3>Post 2 — The Nobel Claim, Checked</h3><button type="button" data-copy="post2">Copy post</button></div>
+    <p class="small">Picture: the first page of the Matthews article in Science, 4 February 1994. A real document; no generated art.</p>
+    <div class="post-text" id="post2">🔍 HE SAID "NOBEL NOMINEE." WE CHECKED.
+A famous claim, a real magazine, and an empty page where the honor was supposed to be.
+
+THE CLAIM
+
+In his New Thinking Allowed interview, physicist Eric W. Davis says his mentor Hal Puthoff was nominated for a Nobel Prize in 1993 or 1994, for the quantum-vacuum papers Puthoff published in Physical Review. Davis points to the source himself: he says it was in Science News. (You can hear it at 24:33 in the interview.)
+
+That is a checkable claim. So we checked it.
+
+WHAT THE RECORD SHOWS
+
+The magazine coverage Davis was reaching for is real — but it is not Science News, and it does not say what he says it says. It is Robert Matthews, "Inertia: Does Empty Space Put up the Resistance?", in Science, 4 February 1994, pages 612–614. It covers the Haisch–Rueda–Puthoff inertia paper and the Cole–Puthoff vacuum paper. I read the full text of that article. It contains NO mention of any Nobel nomination. Not one word.
+
+My searches of Science News itself, 1993–94, found no item (search route not logged, so provisional).
+
+And the nomination itself? NOT FOUND. Nobel nominations are sealed for fifty years, so a 1993 or 1994 nomination stays locked until 2044–45. Nobody can prove a negative against a sealed archive — but the citation Davis offered in public does not hold up, and on the open record there is nothing under the claim.
+
+WHAT I COULD NOT FIND
+
+I found no source for the nomination. The claim circulates on social media and in tabloid coverage without a cited source, and I offer no theory of its origin.
+
+MY HONEST WORD ON THIS
+
+I respect Eric Davis. His paper trail is real, and this page will say so in another post. But respect is not a rubber stamp.
+
+This desk got this one wrong first, too — our earliest pass repeated a version of the story, and we corrected it in writing, with the correction dated and the error left standing where anyone can see it. That is the rule here, for us and for him alike:
+
+If it can be destroyed by the truth, it deserves to be destroyed by the truth.
+
+The claim fails. The man stays respected. Both of those, in the same breath.
+
+SOURCE — READ IT YOURSELF
+
+The interview: "UFO/UAP Disclosure Update with Eric W. Davis," New Thinking Allowed with Jeffrey Mishlove, recorded 23 March 2026 (the claim is at 24:33):
+https://www.youtube.com/watch?v=KtE4kJ79yjc
+
+The article: Robert Matthews, "Inertia: Does Empty Space Put up the Resistance?", Science, Vol. 263, No. 5147, 4 February 1994, pp. 612–614.
+
+— Robert Tilford, Backdoor Paranormal, Hays, Kansas
+Prepared with AI assistance — Awen, created with help from Meta AI.
+
+#UAP #Physics #FactCheck #History</div>
+    <span class="copied" data-copied-for="post2" hidden>Copied ✓ — ready to paste on Facebook.</span>
+  </article>
+
+  <article class="post">
+    <div class="meta"><h3>Post 3 — The Wormhole Price Tag</h3><button type="button" data-copy="post3">Copy post</button></div>
+    <p class="small">Picture: the cover page or the negative-mass table page of DIA-08-1004-004. A real document; no generated art.</p>
+    <div class="post-text" id="post3">🕳️ HIS OWN PAPER PRICES A WORMHOLE — AND THE PRICE IS A PLANET
+Eric Davis wrote the DIA-commissioned wormhole study. Read what his own numbers say.
+
+THE DOCUMENT
+
+In 2010, a set of technical reference documents was produced under the DIA-funded AAWSAP program. One of them is TRAVERSABLE WORMHOLES, STARGATES, AND NEGATIVE ENERGY. The document is attributed to Eric W. Davis (DIA-08-1004-004). The released author field is redacted; DIA correspondence released under FOIA identifies the report among Davis’s products. This is his work as confirmed by the DIA’s own released correspondence, and it is in the public record. (VERIFIED.)
+
+A traversable wormhole needs exotic matter — material with negative energy — to hold its throat open. Davis's document prints the table of what that costs.
+
+THE PRICE TAG
+
+For a throat with a one-meter linear dimension (the document describes it as width or diameter) — his own table calls for roughly MINUS 0.71 JUPITER MASSES of negative energy. Not 0.71 kilograms. Minus 0.71 times the mass of the largest planet in the solar system, in a form of energy no laboratory on Earth can make in usable amounts.
+
+Make the doorway a hundred meters wide and the bill rises to about minus 71 Jupiter masses.
+
+WHAT HIS OWN CONCLUSION SAYS
+
+Davis wrote the ending himself, in Section V, "The Way Forward" — and it is more hopeful than the caution around it. He concludes that it is possible a traversable wormhole can be demonstrated in the laboratory, as long as there is a focused, sustained level of long-term research support. A game changer, he writes, may appear that could dramatically accelerate or alter the direction of the effort. Small amounts of negative energy are already made in the lab — but it is not yet known whether larger amounts can be produced over extended regions. And he is plain about the limit: one still does not know how to build a traversable wormhole.
+
+Those are his words, in his paper, with his name on it. The hard caution in the document belongs to the Ford–Roman quantum inequalities it works under; Davis's own conclusion is conditional hope under sustained research.
+
+HOW FAR AWAY ARE WE, IN NUMBERS?
+
+The best-measured laboratory example of negative energy is the Casimir effect — real, measured, and tiny: at a one-micrometer gap between plates, about −0.0004 joules per cubic meter. A wormhole throat needs something like 10⁴² joules per cubic meter. The gap is roughly 45 orders of magnitude. (VERIFIED — mainstream published physics.)
+
+And it is not just an engineering gap. The Ford–Roman quantum inequalities — laws Davis's own document works under — confine the exotic matter for a one-meter throat to a band about a millionth of a proton's width. The arithmetic forbids the doorway, for now, at any budget.
+
+MY HONEST WORD ON THIS
+
+I am not mocking the man. He did the honest thing in print: he published the bill. When Eric Davis talks wormholes on camera, remember that Eric Davis the author already told the government the truth — the math is legal, the energy does not exist in usable amounts, and nobody yet knows how to build a traversable wormhole. Believe his paper. He wrote it.
+
+SOURCE — READ IT YOURSELF
+
+The interview: "UFO/UAP Disclosure Update with Eric W. Davis," New Thinking Allowed with Jeffrey Mishlove, recorded 23 March 2026:
+https://www.youtube.com/watch?v=KtE4kJ79yjc
+
+The document: Traversable Wormholes, Stargates, and Negative Energy, Eric W. Davis, DIA reference document DIA-08-1004-004, 6 April 2010 — released by the DIA and circulating in full online.
+
+— Robert Tilford, Backdoor Paranormal, Hays, Kansas
+Prepared with AI assistance — Awen, created with help from Meta AI.
+
+#Wormholes #Physics #UAP #Space</div>
+    <span class="copied" data-copied-for="post3" hidden>Copied ✓ — ready to paste on Facebook.</span>
+  </article>
+
+  <article class="post">
+    <div class="meta"><h3>Post 4 — The Insider Who Says No</h3><button type="button" data-copy="post4">Copy post</button></div>
+    <p class="small">Picture: a still frame of Davis from the interview itself, or none. No generated art.</p>
+    <div class="post-text" id="post4">🚫 THE INSIDER WHO SAYS NO
+Everybody quotes Eric Davis as the ultimate insider. Listen to what the insider debunks.
+
+WHY THIS POST EXISTS
+
+Eric W. Davis is the name dropped in every UFO conversation — the physicist who says he worked the classified side of the field, briefed Congress (his own account — staff-level, per the New York Times' 2020 reporting), and knows where the wreckage is kept. His believers quote his yeses.
+
+This post is about his nos. They are on the same tape, in the same interview, and they cut against his own side's favorite stories.
+
+THE DENIALS — HIS WORDS, HIS ACCESS
+
+Human-built starships. Of Linda Moulton Howe's claim that America has spacecraft far beyond rockets, named for presidents or admirals, Davis says: "That's bunk. That's pure bunk." He argues there are no programs and no funding for any such thing, and that a starship would be too hard to hide. (56:24 in the interview.)
+
+Treaties with aliens. Of the claims by Haim Eshed and Paul Hellyer that governments made treaties with alien races, Davis says he has come across nothing in the classified channel that discusses, implies, or infers any such treaty. (48:00.)
+
+The Eisenhower meeting. The famous story that President Eisenhower met an alien: Davis states it was proven false, and that he, Puthoff's investigators, and open-minded historians all went into it. (1:04:55.)
+
+Valiant Thor. The tale of a human-looking alien living in Washington and meeting presidents: Davis says he does not buy it, that nothing of it surfaced in AAWSAP's work, and that the source's character and access should be questioned. (1:05:13.)
+
+He also says he is not aware of humans piloting retrieved craft, and that reports of pilots sickened by time dilation are news to him.
+
+MY HONEST WORD ON THIS
+
+A man who will say "pure bunk" to his own audience's favorite stories is a man sorting claims into his and not-his. That is worth something, and I print it gladly.
+
+But honesty cuts both ways, so here is the other half in the same breath: his denials do not prove his other claims. A discriminating witness is still a single witness. What he affirms stands or falls on its own evidence — most of it testimony only, with no document produced. This page prints his nos because they are part of the record. The record is the whole point.
+
+SOURCE — READ IT YOURSELF
+
+The interview: "UFO/UAP Disclosure Update with Eric W. Davis," New Thinking Allowed with Jeffrey Mishlove, recorded 23 March 2026. Timestamps for each denial are given in the post above:
+https://www.youtube.com/watch?v=KtE4kJ79yjc
+
+— Robert Tilford, Backdoor Paranormal, Hays, Kansas
+Prepared with AI assistance — Awen, created with help from Meta AI.
+
+#UAP #Disclosure #UFO #Skepticism</div>
+    <span class="copied" data-copied-for="post4" hidden>Copied ✓ — ready to paste on Facebook.</span>
+  </article>
+
+  <article class="post">
+    <div class="meta"><h3>Post 5 — The Count He Wouldn't Give</h3><button type="button" data-copy="post5">Copy post</button></div>
+    <p class="small">Picture: a still frame of Davis from the interview at the 56:41 passage, or none. No generated art.</p>
+    <div class="post-text" id="post5">🔢 THE NUMBER HE WOULDN'T SAY — AND THE BOUND HE GAVE ANYWAY
+He declined the exact figure as classified. Then he fenced it in on camera.
+
+WHAT HAPPENED ON THE TAPE
+
+At 56:41 in his New Thinking Allowed interview, Eric W. Davis is asked, in effect, how many recovered craft there are.
+
+He says the exact number is classified, and he will not give it.
+
+Then he gives the shape of it anyway: the number is "south of 40."
+
+He adds the rest of the picture in the same passage. Most of the craft were recovered intact, not crashed. Roughly two-thirds of them were recovered from the sea rather than from land. A few are held in foreign countries he is not at liberty to name.
+
+Later in the interview, at 57:29–57:37, he states that his security clearances are currently active. The transcript does not support “minutes later” as a precise interval.
+
+THE GRADE, STATED PLAINLY
+
+Everything in the passage above is SINGLE-SOURCE TESTIMONY. It is one man's word on camera. No document was produced, no photograph shown, no second witness named. This page does not upgrade it, and you should not either.
+
+But here is why the passage matters even as testimony. A security officer reviewing this tape would mark this paragraph first — not because any single sentence crosses a line, but because of the compilation: decline the number, then hand over a bound, a condition split, an environment split, and a custody split in one breath. Individually guarded numbers that assemble into the shape of an inventory are exactly what security doctrine warns about.
+
+DESK INFERENCE: The reading in the paragraph above — that individually guarded numbers assemble into the shape of an inventory, and that this compilation is what security doctrine warns about — is the desk's inference from the testimony. It is labelled as inference, not stated as a finding.
+
+Davis himself states, on the same tape, that he is bound by a Standard Form 312 non-disclosure agreement and can say only what does not violate it. The count passage is the moment where his own two statements sit closest together.
+
+MY HONEST WORD ON THIS
+
+I am not printing "there are fewer than forty alien craft" as a fact, because it is not established as one. I am printing that a self-described currently cleared insider, who says he was in the middle of this field for decades, chose to fence the number in on camera rather than refuse the question outright.
+
+That choice is the news. The number is his claim. Keep the two separate and you have the story exactly as strong as it really is — no stronger, and no weaker.
+
+SOURCE — READ IT YOURSELF
+
+The interview: "UFO/UAP Disclosure Update with Eric W. Davis," New Thinking Allowed with Jeffrey Mishlove, recorded 23 March 2026 (the passage runs 56:41–57:20):
+https://www.youtube.com/watch?v=KtE4kJ79yjc
+
+— Robert Tilford, Backdoor Paranormal, Hays, Kansas
+Prepared with AI assistance — Awen, created with help from Meta AI.
+
+#UAP #Disclosure #UFO #Testimony</div>
+    <span class="copied" data-copied-for="post5" hidden>Copied ✓ — ready to paste on Facebook.</span>
+  </article>
+
+  <article class="post">
+    <div class="meta"><h3>Post 6 — The Résumé Is Real</h3><button type="button" data-copy="post6">Copy post</button></div>
+    <p class="small">Picture: the cover page of Frontiers of Propulsion Science (AIAA, 2009) or of any one of the six DIRDs. Real documents; no generated art.</p>
+    <div class="post-text" id="post6">📄 HIS RESUME CHECKS OUT. HIS PAPERS SAY "NOT YET."
+We checked the cited public records for Eric Davis’s paper trail. The scope and limits of that check are stated below.
+
+THE SCOPE AND LIMITS OF THAT CHECK
+
+The check covered the cited public records named in this post and in the page's source list — university, publisher, agency, and journal records. It was not an exhaustive search of every possible record, and it graded testimony as testimony, not as findings.
+
+THE TRAIL — VERIFIED
+
+The doctorate is real: Eric Wesley Davis, PhD in astrophysics, University of Arizona, 1991, dissertation on Jupiter's Io plasma torus — in the university's own repository. (SUPPORTED — the degree and dissertation are independently documented; much of the rest of his early biography traces to his own CV.)
+
+The community is real: NASA ran a Breakthrough Propulsion Physics program (1996–2002), and Davis stood inside its small circle — he co-edited its capstone volume, Frontiers of Propulsion Science (AIAA, 2009), with the program's own manager, Marc Millis. (VERIFIED.)
+
+The Air Force study is real: Teleportation Physics Study, August 2004, his name on the cover. (VERIFIED — see Post 1 in this series.)
+
+The DIA documents are real: six Defense Intelligence Reference Documents carry his name — Laser Lightcraft Nanosatellites; Warp Drive, Dark Energy, and the Manipulation of Extra Dimensions; Concepts for Extracting Energy from the Quantum Vacuum; Antigravity for Aerospace Applications; Traversable Wormholes, Stargates, and Negative Energy; and Quantum Tomography of Negative Energy States in the Vacuum. (VERIFIED — against his own EarthTech publications list.)
+
+The EarthTech years are real: about fifteen years with Hal Puthoff's institute, publishing on quantum vacuum energy in real venues. (VERIFIED as publications.)
+
+THE FLIP SIDE — IN THE SAME BREATH
+
+Now the half the fan pages leave out. Across that entire verified trail, there is no original experiment identified in the cited/reviewed record. No measurement. No device. Every document is a review, a survey, or an assessment of other men's work — with one exception that is itself an analysis of other men's measurements: the 2019 Maclay & Davis meta-analysis, a meta-analysis of published experimental data, not a new experiment, which tests a proposed quantum inequality against squeezed-light data and demonstrates no wormhole or drive. This desk's grade, after reading the trail end to end, is reviews all the way down.
+
+One piece of that physics was tested in print, hard: Levin's 2009 analysis in Physical Review A published a theoretical critique of a component of the Haisch–Rueda–Puthoff inertia derivation, and found the claimed force is zero when the mathematics is done correctly. That is a critique of one component of one derivation — not an experimental test of the whole EarthTech program.
+
+And Davis's own papers are the careful ones. His wormhole paper for the DIA concludes with conditional hope — a laboratory demonstration possible under focused, sustained long-term research support, a game changer possible, small amounts of negative energy already made in the lab — and the plain admission that one still does not know how to build a traversable wormhole; the hard bounds in it are the Ford–Roman quantum inequalities, not Davis's own verdict. His own teleportation report recommends study, not hardware. The careful, caveated man in the documents is the same man as the fluent insider on camera — the distance between those two is the whole story of this series.
+
+MY HONEST WORD ON THIS
+
+"He's a fraud" is false — the trail checks out. "He holds working physics" is also false — the trail contains none. The truth is narrower and more interesting: a real referee of far-edge physics, trusted by real programs to grade other people's wildest ideas, whose own bibliography says, in his own words, not yet — and, on wormholes, only with sustained research, and not until someone learns how to build one.
+
+That is the man. Both halves. Neither trimmed.
+
+SOURCE — READ IT YOURSELF
+
+The interview: "UFO/UAP Disclosure Update with Eric W. Davis," New Thinking Allowed with Jeffrey Mishlove, recorded 23 March 2026:
+https://www.youtube.com/watch?v=KtE4kJ79yjc
+
+The documents: the DIA's released DIRD list (January 2022) and Davis's EarthTech International publications list carry the six titles above.
+
+— Robert Tilford, Backdoor Paranormal, Hays, Kansas
+Prepared with AI assistance — Awen, created with help from Meta AI.
+
+#UAP #Physics #Science #Disclosure</div>
+    <span class="copied" data-copied-for="post6" hidden>Copied ✓ — ready to paste on Facebook.</span>
+  </article>
+
+  <details>
+    <summary>What is still open</summary>
+    <p>• The Holloman film's storage at the Defense Audiovisual Agency, the Wright-Patterson hangar story, and the 1989 Russian tic-tac (100 × 50 ft, no source named) all rest on Davis's word or an unnamed source. They are presented on this page as testimony, never as findings.<br>
+    • No public record was checked in the desk passes for the claimed recent classified briefings (Luna subcommittee, Pentagon, Senate committees) — they are specific and checkable in principle, and uncorroborated here.<br>
+    • The Puthoff Nobel question cannot be finally settled until the Nobel archive unseals 1993/94 in 2044–45. The open record today: NOT FOUND; the citation is not supported by the record found so far.<br>
+    • Nothing in the interview, and nothing on this page, establishes that any recovered craft exist. The count, the distribution, the transfer, and the hangar story are one man's statements, unaccompanied by a single document, photograph, or named corroborating witness speaking for himself.</p>
+  </details>
+</section>
+
+<section id="sources">
+  <section class="card" id="review-status" aria-labelledby="review-status-title">
+    <h2 id="review-status-title">Review status &amp; publication hold</h2>
+    <p><strong>Adopted by Robert Tilford · 2026-12-25 — fixes R1–R3 applied and verified; open item R4 disclosed inside.</strong> This page is an educational synthesis of public documents and attributed testimony. It is not a finding that UAP claims are true, and it is not a scientific validation of propulsion concepts.</p>
+    <ul>
+      <li><strong>VERIFIED:</strong> a specific primary document or official record directly supports the stated fact.</li>
+      <li><strong>SUPPORTED:</strong> credible sources support the claim, but the inference or scope is limited.</li>
+      <li><strong>TESTIMONY:</strong> attributed statement by a named speaker; not independently established.</li>
+      <li><strong>INFERENCE:</strong> analytical interpretation, explicitly distinguished from source fact.</li>
+      <li><strong>NOT FOUND:</strong> only meaningful with the search route, date, and scope recorded. Absence from this review is not proof of non-existence.</li>
+      <li><strong>CONTRADICTED:</strong> a claim conflicts with identified primary evidence.</li>
+    </ul>
+    <p><strong>Evidence classes:</strong> USER-SUPPLIED, PRIMARY DOCUMENT, TESTIMONY, COMPUTATIONAL, MATHEMATICAL, and EXPERIMENTAL. A calculator output is COMPUTATIONAL, not EXPERIMENTAL.</p>
+    <p><strong>Open review limitation:</strong> NOT FOUND entries in the inherited research record do not consistently carry a reproducible search route, date, and scope. They must remain provisional until those fields are supplied; this rebuild does not invent them.</p>
+    <p><strong>Checking limits:</strong> Some of the underlying searches behind this page — among them the observer-effect search and some biographical and program searches — do not preserve reproducible search logs; those items stand as provisional desk findings, not settled negative results. Selected figures were verified by static checks and independent recomputation — not all figures were recomputed; no live browser test of the page was run.</p>
+  </section>
+
+  <div class="sec-head">
+    <h2>Sources</h2>
+  </div>
+  <p class="small"><strong>Source-resolution note:</strong> Several inherited NOT FOUND labels (including the observer-effect and some biographical/program searches) do not preserve complete search terms, repositories, and date-stamped routes in the supplied report. They are therefore provisional desk findings, not reproducible negative results. The Nobel item has the limited search scope stated in its section. No missing search route has been invented.</p>
+  <p class="small">Primary-source links: <a href="https://uapledger.com/documents/release-6-dow-uap-d139" target="_blank" rel="noopener">DIA wormhole DIRD (full text)</a>; <a href="https://documents2.theblackvault.com/documents/osd/20-F-0163.pdf" target="_blank" rel="noopener">DIA FOIA correspondence identifying Davis products and contractor status</a>; <a href="https://www.dia.mil/FOIA/FOIA-Electronic-Reading-Room/FileId/170024/" target="_blank" rel="noopener">DIA propulsion reference-document release</a>; <a href="https://journals.aps.org/pra/abstract/10.1103/PhysRevA.79.012114" target="_blank" rel="noopener">Levin (2009), Physical Review A</a>.</p>
+  <p>Primary interview: <a href="https://www.youtube.com/watch?v=KtE4kJ79yjc" target="_blank" rel="noopener">“UFO/UAP Disclosure Update with Eric W. Davis,” New Thinking Allowed with Jeffrey Mishlove (YouTube KtE4kJ79yjc)</a> — recorded 23 March 2026, published 16 April 2026. Teleportation study text: <a href="https://archive.org/stream/DTIC_ADA425545/DTIC_ADA425545_djvu.txt" target="_blank" rel="noopener">Teleportation Physics Study, AFRL-PR-ED-TR-2003-0034 (archive.org)</a>.</p>
+  <p class="small">Published record relied on, by name and year: Morris &amp; Thorne, Am. J. Phys. 56 (1988); Morris, Thorne &amp; Yurtsever, Phys. Rev. Lett. 61 (1988); Alcubierre, Class. Quantum Grav. 11 (1994); Pfenning &amp; Ford (1997); Van Den Broeck, Class. Quantum Grav. 16 (1999) and gr-qc/9906050; Ford &amp; Roman, quantum-inequality papers (1995–96); Casimir (1948); Lamoreaux, Phys. Rev. Lett. (1997); Weinberg, Rev. Mod. Phys. 61 (1989); Millis, Acta Astronautica 44 (1999) and NASA/TM-2004-213082; Davis, Teleportation Physics Study (2004); Davis DIRDs DIA-08-1011-001, DIA-08-1004-001 (with Obousy), DIA-08-1004-007, DIA-08-1003-018, DIA-08-1004-004, DIA-08-1102-007 (DIA, 2010–11); Davis &amp; Puthoff, STAIF-2006 and in Frontiers of Propulsion Science (AIAA, 2009); Puthoff, Found. Phys. 32 (2002); Haisch, Rueda &amp; Puthoff, Phys. Rev. A 49 (1994); Levin, Phys. Rev. A 79 (2009); Woodward (2001); Cen, Yuan &amp; Xue, Phys. Rev. Lett. 112 (2014); Davis, PhD dissertation, University of Arizona (1991); Bennett et al., Phys. Rev. Lett. 70 (1993); Vallée &amp; Davis (2003), Porto conference paper; journal listing under verification; Matthews, Science 263 (1994), pp. 612–614; Puthoff &amp; Pantell, US Pat. 3,624,421 (1971).</p>
+  <p class="small">Grading note: tiers grade the sourcing of a statement, never its truth. FIRST-PERSON / SECONDHAND / TESTIMONY in the desk file appear here as TESTIMONY with the basis stated. Correction addenda dated 2026-12-16 (DIRD authorship, patent number, six-layer paper date, and the rewritten Nobel section) are the operative text wherever they differ from an original pass.</p>
+</section>
+
+<footer>
+  <p>— Robert Tilford, Backdoor Paranormal, Hays, Kansas · Prepared with AI assistance — Awen, created with help from Meta AI.</p>
+  <p>The most reliable referee of Eric Davis's interview claims is Eric Davis's bibliography — a careful, caveated, entirely earthbound body of review work. The record is the part that can be checked, and it checks out as exactly what it is: reviews, all the way down — the one exception being the 2019 Maclay & Davis paper, a meta-analysis of published experimental data, not a new experiment, which tests a proposed quantum inequality and demonstrates no wormhole or drive.</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  var HBAR=1.054571817e-34, C=299792458, JUP=1.898e27, SOLAR=1.988e30;
+  function fmt(x, digits){
+    if(!isFinite(x)) return '—';
+    if(x===0) return '0';
+    var ax=Math.abs(x);
+    if(ax>=1e4 || ax<1e-3){
+      var e=Math.floor(Math.log10(ax)), m=x/Math.pow(10,e);
+      return m.toFixed(digits||2)+' × 10' + sup(e);
+    }
+    return x.toLocaleString('en-US',{maximumFractionDigits:digits||2});
+  }
+  function sup(n){
+    var map={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+    return String(n).split('').map(function(ch){return map[ch]||ch;}).join('');
+  }
+  // Wormhole
+  var whR=document.getElementById('wh-r');
+  function wh(){
+    var r=parseFloat(whR.value);
+    document.getElementById('wh-r-val').textContent=r+' m'+(r===1?' — a doorway a person could walk through':'');
+    var jm=-0.71*r;
+    document.getElementById('wh-mass').textContent='−'+Math.abs(jm).toLocaleString('en-US',{maximumFractionDigits:2})+' Jupiter masses';
+    document.getElementById('wh-kg').textContent='That is '+fmt(Math.abs(jm)*JUP,2)+' kg of negative energy — a form of energy no laboratory can make in usable amounts.';
+    var tension=5e41*Math.pow(10/r,2); // dyn/cm2
+    document.getElementById('wh-tension').textContent='Throat tension required: '+fmt(tension,2)+' dyn/cm² ('+fmt(tension*0.1,2)+' pascals). At 10 m that is millions of times the pressure at a neutron star\u2019s core; it falls only as the inverse square of the throat\u2019s linear dimension.';
+  }
+  whR.addEventListener('input',wh); wh();
+  // Warp
+  var wpR=document.getElementById('wp-r'), wpV=document.getElementById('wp-v'), wpP=document.getElementById('wp-pocket');
+  function wp(){
+    var R=parseFloat(wpR.value), v=parseFloat(wpV.value);
+    document.getElementById('wp-r-val').textContent=R+' m';
+    document.getElementById('wp-v-val').textContent=v.toFixed(1)+' × light speed';
+    var E, verdict;
+    if(wpP.checked){
+      E=3*SOLAR*v; // few solar masses
+      document.getElementById('wp-mass').textContent='≈ −'+fmt(E,2)+' kg of negative mass';
+      document.getElementById('wp-solar').textContent='About '+(E/SOLAR).toFixed(1)+' solar masses — Van Den Broeck\u2019s pocket cuts the bill by tens of orders of magnitude.';
+      verdict='<strong>Verdict:</strong> still negative mass measured in suns, inside a bubble wall no thicker than ~100 Planck lengths, with a neck a hundred-thousandth of an atom wide. Van Den Broeck himself concluded superluminal bubbles look unlikely.';
+    } else {
+      E=6.2e62*v*Math.pow(R/100,2);
+      document.getElementById('wp-mass').textContent='≈ −'+fmt(E,2)+' kg of negative mass';
+      document.getElementById('wp-solar').textContent='That is '+fmt(E/SOLAR,2)+' solar masses — and, for the plain Alcubierre case, a multiple of the mass of the visible universe (~10⁵³ kg).';
+      verdict='<strong>Verdict:</strong> the mathematics is published and legal. The material is not available — at any budget, in this universe\u2019s inventory.';
+    }
+    document.getElementById('wp-verdict').innerHTML=verdict;
+  }
+  wpR.addEventListener('input',wp); wpV.addEventListener('input',wp); wpP.addEventListener('change',wp); wp();
+  // Casimir
+  var csA=document.getElementById('cs-a');
+  function cs(){
+    var exp=parseFloat(csA.value); // log10 of microns
+    var um=Math.pow(10,exp), a=um*1e-6;
+    document.getElementById('cs-a-val').textContent=(um<1?um.toFixed(2):um.toFixed(1))+' µm';
+    var u=-Math.PI*Math.PI*HBAR*C/(720*Math.pow(a,4));
+    document.getElementById('cs-u').textContent=fmt(u,3)+' J/m³';
+    var gap=Math.log10(1e42/Math.abs(u));
+    document.getElementById('cs-gap').textContent='The shortfall is roughly '+gap.toFixed(0)+' orders of magnitude — a factor of about 10'+sup(Math.round(gap))+'.';
+  }
+  csA.addEventListener('input',cs); cs();
+  // Quantum inequality
+  var qiT=document.getElementById('qi-t');
+  function qi(){
+    var exp=parseFloat(qiT.value), tau=Math.pow(10,exp);
+    var label = exp===0 ? '1 second' : '10'+sup(exp)+' seconds';
+    document.getElementById('qi-t-val').textContent=label;
+    var bound=HBAR/(Math.pow(C,3)*Math.pow(tau,4));
+    document.getElementById('qi-u').textContent='No lower than about −'+fmt(bound,2)+' J/m³';
+    document.getElementById('qi-note').textContent = tau>=1 ? 'Hold negative energy for a full second and the laws permit almost none of it. A wormhole throat needs ~10⁴² J/m³ sustained — this ceiling is why meter-scale designs fail at any duration longer than an instant.' : 'Even at '+label+', the permitted density is nowhere near the ~10⁴² J/m³ a throat needs — and, under the quantum-interest results for the particular quantum-field settings they cover, whatever is borrowed must be repaid, with interest.';
+  }
+  qiT.addEventListener('input',qi); qi();
+  // Lightsail
+  var lsP=document.getElementById('ls-p'), lsM=document.getElementById('ls-m'), lsD=document.getElementById('ls-d');
+  function ls(){
+    var P=parseFloat(lsP.value)*1e9, m=parseFloat(lsM.value)/1000, d=parseFloat(lsD.value)*1e9;
+    document.getElementById('ls-p-val').textContent=lsP.value+' GW'+(lsP.value==='100'?' (Breakthrough Starshot\u2019s design point)':'');
+    document.getElementById('ls-m-val').textContent=lsM.value+' gram'+(lsM.value==='1'?'':'s');
+    document.getElementById('ls-d-val').textContent=lsD.value+' million km';
+    var F=2*P/C, a=F/m, gamma=1+(F*d)/(m*C*C), beta=Math.sqrt(Math.max(0,1-1/(gamma*gamma))), v=beta*C;
+    document.getElementById('ls-v').textContent='Idealized relativistic result: '+fmt(v/1000,1)+' km/s — '+beta.toFixed(6)+' × light speed';
+    document.getElementById('ls-a').textContent='Initial acceleration: '+fmt(a,1)+' m/s² ('+fmt(a/9.81,1)+' g). Model assumes constant beam power and perfect reflection over the full distance; F = 2P/c = '+fmt(F,3)+' newtons. Relativistic kinetic-energy relation used: γ = 1 + Fd/(mc²).';
+  }
+  lsP.addEventListener('input',ls); lsM.addEventListener('input',ls); lsD.addEventListener('input',ls); ls();
+  // Teleport steps
+  var steps=[
+    'Step 1 of 4 — Share an entangled pair. Alice and Bob each hold one particle of an entangled pair, prepared together beforehand. Nothing has been sent yet.',
+    'Step 2 of 4 — Alice measures. She performs a Bell measurement on the particle whose state she wants to send, together with her half of the pair. The original state is destroyed in the measuring.',
+    'Step 3 of 4 — Alice phones Bob. She sends him two ordinary classical bits describing her measurement result. That message travels at or below light speed — this is the step no version of teleportation can skip.',
+    'Step 4 of 4 — Bob corrects. Using those two bits, Bob applies a small correction to his particle — and it now carries the exact state Alice\u2019s particle had. The state moved. Nothing else did.'
+  ];
+  var tpI=0, tpEl=document.getElementById('tp-step'), tpBtn=document.getElementById('tp-next');
+  tpBtn.addEventListener('click',function(){
+    tpI=(tpI+1)%steps.length;
+    tpEl.textContent=steps[tpI];
+    tpBtn.textContent = tpI===steps.length-1 ? 'Start again ↺' : 'Next step →';
+  });
+  // Copy buttons: report success only after an affirmative copy result.
+  var btns=document.querySelectorAll('[data-copy]');
+  for(var i=0;i<btns.length;i++){
+    btns[i].addEventListener('click',function(){
+      var id=this.getAttribute('data-copy');
+      var el=document.getElementById(id);
+      if(!el){ return; }
+      var text=el.innerText||el.textContent;
+      var note=document.querySelector('[data-copied-for="'+id+'"]');
+      if(note){ note.hidden=true; }
+      var button=this;
+      function success(){ if(note){ note.hidden=false; note.textContent='Copied successfully — ready to paste.'; } }
+      function failure(){ if(note){ note.hidden=false; note.textContent='Copy was not confirmed. Select and copy the text manually.'; } }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(success,failure);
+      } else {
+        var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        var ok=false; try{ ok=document.execCommand('copy')===true; }catch(e){ ok=false; }
+        document.body.removeChild(ta); if(ok){success();}else{failure();}
+      }
+    });
+  }
+  // Defensive range-input validation and visible finite-result guard.
+  document.querySelectorAll('input[type="range"]').forEach(function(input){
+    input.addEventListener('input',function(){
+      var n=Number(input.value), lo=Number(input.min), hi=Number(input.max);
+      if(!Number.isFinite(n) || n<lo || n>hi){ input.setCustomValidity('Value outside the permitted range.'); }
+      else { input.setCustomValidity(''); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
